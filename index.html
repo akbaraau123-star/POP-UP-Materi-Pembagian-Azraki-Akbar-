@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Buku Pop-Up Pembagian, Kelas III</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14356b;--orange:#f59a23;--kertas:#fff7e4;--kayu:#c98f5c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Baloo 2','Comic Sans MS',system-ui,sans-serif;background:var(--kayu);color:var(--navy);-webkit-tap-highlight-color:transparent}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));background:var(--kayu);overflow:auto}
+#app.penuh{position:fixed;inset:0;z-index:99}
+h1{font-size:clamp(1.1rem,3.5vw,1.8rem);background:var(--kertas);padding:2px 22px;border-radius:30px;border:3px solid var(--navy)}
+#panggung{position:relative;width:min(100%,calc((100vh - 170px)*16/9));min-width:min(100%,320px);aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;flex:none;touch-action:pan-y}
+#panggung img,#panggung video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+video{visibility:hidden}
+#pudar{opacity:0;pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer;border:3px solid var(--navy);background:var(--kertas)}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:clamp(42px,8vw,66px);aspect-ratio:1;border-radius:50%;background:var(--orange);font-size:clamp(1rem,3vw,1.7rem);z-index:3}
+#mundur{left:2%}#maju{right:2%}
+#buka{position:absolute;inset:0;width:100%;border:0;background:transparent;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px}
+#buka span{background:var(--navy);color:#fff;padding:0 14px;border-radius:30px;white-space:nowrap;line-height:1.5;font-size:clamp(.7rem,2.2vw,1.2rem)}
+#bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px}
+#nama{width:100%;text-align:center;background:var(--kertas);border-radius:20px;padding:2px 14px;width:auto}
+#titik{display:flex}
+#titik button{width:28px;height:28px;border:0;background:transparent;display:grid;place-items:center}
+#titik button::after{content:"";width:13px;height:13px;border-radius:50%;background:var(--kertas);border:2px solid var(--navy)}
+#titik button[aria-current]::after{background:var(--navy);transform:scale(1.25)}
+.alat{border-radius:20px;padding:2px 14px}
+#kuis{position:absolute;inset:0;z-index:1;background:var(--kertas);display:flex;padding:2% 12%;overflow:auto;text-align:center}
+#isi{margin:auto;width:100%;font-size:clamp(.8rem,2.2vw,1.3rem)}
+#isi h2{font-size:1.15em;line-height:1.25;margin-bottom:6px}
+#opsi{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#opsi button,#lanjut{border-radius:12px;padding:4px 10px;background:#fff}
+#opsi button:disabled{opacity:1}
+#opsi .benar{background:#bdf0b4!important}#opsi .salah{background:#ffc2b8!important}
+#pesan{min-height:1.6em;margin:4px 0}
+[hidden]{display:none!important}
+@media (max-width:600px) and (orientation:portrait){#panggung.kuis{aspect-ratio:3/4}#kuis{padding:2% 17%}#opsi{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+ <h1>Pembagian (Kelas III)</h1>
+ <div id="panggung">
+  <img id="gambar" src="gambar/sampul.jpg" alt="Sampul">
+  <video id="film" playsinline preload="auto"></video>
+  <img id="pudar" alt="">
+  <div id="kuis" hidden><div id="isi"></div></div>
+  <button id="buka"><span>Ketuk untuk membuka buku</span></button>
+  <button class="nav" id="mundur" aria-label="Halaman sebelumnya">◀</button>
+  <button class="nav" id="maju" aria-label="Halaman berikutnya">▶</button>
+ </div>
+ <div id="nama" aria-live="polite"></div>
+ <div id="bar">
+  <div id="titik"></div>
+  <button class="alat" id="suara">🔊 Suara</button>
+  <button class="alat" id="penuh">⛶ Layar penuh</button>
+ </div>
+</div>
+<script>
+const NAMA=['Sampul','Pengertian Pembagian','Simbol Pembagian','Pembagian sebagai Pengurangan Berulang','Contoh-Contoh Pembagian','Soal Cerita Pembagian dan Jawaban','Sampul Belakang','Kuis Evaluasi'];
+const GAMBAR=['sampul','halaman1','halaman2','halaman3','halaman4','halaman5','halaman6','halaman6'].map(n=>'gambar/'+n+'.jpg');
+const SOAL=[
+ ['Manakah simbol pembagian?',['×','÷','+','−'],1],
+ ['Hasil dari 15 ÷ 3 adalah …',['3','4','5','12'],2],
+ ['12 − 4 − 4 − 4 = 0. Pembagian yang sesuai adalah …',['12 ÷ 4 = 3','12 ÷ 3 = 3','4 ÷ 12 = 3','12 ÷ 4 = 4'],0],
+ ['Pada 12 ÷ 3 = 4, angka 3 disebut …',['hasil bagi','bilangan yang dibagi','selisih','pembagi'],3],
+ ['Ibu membagikan 18 permen sama banyak kepada 6 anak. Setiap anak mendapat … permen.',['2','3','4','12'],1]];
+const $=id=>document.getElementById(id);
+const film=$('film'),gambar=$('gambar'),pudar=$('pudar'),maju=$('maju'),mundur=$('mundur');
+const AKHIR=NAMA.length-1;
+let hal=0,sibuk=false,bisu=false,token=0,no=0,skor=0,ac;
+
+function tampil(){
+ $('nama').textContent=NAMA[hal];
+ gambar.src=GAMBAR[hal];gambar.alt=NAMA[hal];
+ $('buka').hidden=hal!==0||sibuk;
+ $('kuis').hidden=hal!==AKHIR;
+ $('panggung').classList.toggle('kuis',hal===AKHIR);
+ mundur.disabled=hal===0&&!sibuk;maju.disabled=sibuk;
+ maju.setAttribute('aria-label',hal===AKHIR?'Ulang dari sampul':'Halaman berikutnya');
+ [...$('titik').children].forEach((b,i)=>i===hal?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ if(hal<6){const s='video/video'+(hal+1)+'.mp4';if(!sibuk&&film.getAttribute('src')!==s){film.src=s;film.load();}}
+}
+function hentikan(){token++;sibuk=false;film.pause();film.style.visibility='hidden';}
+function pindah(n){ // pindah dengan efek memudar
+ hentikan();
+ pudar.src=gambar.src;pudar.style.transition='none';pudar.style.opacity=hal===AKHIR?0:1;
+ hal=n;if(n===AKHIR)mulaiKuis();tampil();
+ void pudar.offsetWidth;pudar.style.transition='opacity .6s';pudar.style.opacity=0;
+}
+function next(){
+ if(sibuk)return;
+ if(hal===AKHIR)return pindah(0);
+ if(hal===6)return pindah(AKHIR);
+ const t=++token,tujuan=hal+1;sibuk=true;tampil();
+ const selesai=()=>{if(t!==token)return;token++;hal=tujuan;sibuk=false;
+  gambar.onload=()=>{gambar.onload=null;if(!sibuk)film.style.visibility='hidden';tampil();};
+  tampil();};
+ film.currentTime=0;film.muted=bisu;
+ film.onplaying=()=>{if(t===token)film.style.visibility='visible';};
+ film.onended=selesai;film.onerror=selesai;
+ film.play().catch(selesai);
+}
+function prev(){if(sibuk)return pindah(hal);if(hal>0)pindah(hal-1);}
+function bunyi(benar){
+ if(bisu)return;
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+ (benar?[523,659,784,1047]:[220,165]).forEach((f,i)=>{
+  const o=ac.createOscillator(),g=ac.createGain(),d=benar?.11:.25,t=ac.currentTime+i*d;
+  o.type=benar?'triangle':'sawtooth';o.frequency.value=f;
+  g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+d+.08);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.1);});
+}
+function mulaiKuis(){no=0;skor=0;soal();}
+function soal(){
+ const [q,opsi,k]=SOAL[no];
+ $('isi').innerHTML=`<p>Soal ${no+1} dari 5</p><h2>${q}</h2><div id="opsi"></div><p id="pesan" role="status"></p><button id="lanjut" hidden>${no<4?'Soal berikutnya':'Lihat nilai'}</button>`;
+ opsi.forEach((teks,i)=>{const b=document.createElement('button');b.textContent=teks;
+  b.onclick=()=>{const semua=[...$('opsi').children];semua.forEach(x=>x.disabled=true);
+   semua[k].classList.add('benar');if(i!==k)b.classList.add('salah');else skor++;
+   bunyi(i===k);$('pesan').textContent=i===k?'Benar, hebat! 🎉':'Belum tepat. Jawaban yang benar: '+opsi[k];
+   $('lanjut').hidden=false;};
+  $('opsi').appendChild(b);});
+ $('lanjut').onclick=()=>{if(++no<5)return soal();
+  $('isi').innerHTML=`<h2>Nilai kamu: ${skor*20}</h2><p>${skor} dari 5 jawaban benar.</p><button id="lanjut">Ulangi kuis</button>`;
+  $('lanjut').onclick=mulaiKuis;};
+}
+NAMA.forEach((n,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',n);b.title=n;b.onclick=()=>pindah(i);$('titik').appendChild(b);});
+maju.onclick=next;mundur.onclick=prev;$('buka').onclick=next;
+$('suara').onclick=()=>{bisu=!bisu;film.muted=bisu;$('suara').textContent=bisu?'🔇 Senyap':'🔊 Suara';};
+const app=$('app');
+$('penuh').onclick=()=>{
+ if(document.fullscreenElement||document.webkitFullscreenElement)return (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+ if(app.classList.contains('penuh'))return app.classList.remove('penuh');
+ const minta=app.requestFullscreen||app.webkitRequestFullscreen;
+ if(!minta)return app.classList.add('penuh');
+ Promise.resolve(minta.call(app)).catch(()=>app.classList.add('penuh'));
+};
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')prev();});
+let x,y;
+$('panggung').addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;},{passive:true});
+$('panggung').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();dx<0?next():prev();}});
+GAMBAR.forEach(s=>new Image().src=s);
+tampil();
+</script>
+</body>
+</html>
